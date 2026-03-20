@@ -8,7 +8,7 @@ import { z } from 'zod';
 const FormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Invalid email address"),
-  phone: z.string().min(1, "Phone is required").refine((val) => !isNaN(Number(val)) && val.length >= 10, "Invalid phone number"),
+  phone: z.string().length(10, "Phone must be exactly 10 digits").regex(/^\d+$/, "Phone must contain only digits"),
 });
 
 type FormState = {
@@ -38,13 +38,24 @@ export async function saveUser(prevState: FormState, formData: FormData): Promis
       };
     }
     
-    await prisma.user.create({
-      data: {
-        name: result.data.name,
-        email: result.data.email,
-        phone: Number(result.data.phone)
-      },
-    });
-    revalidatePath("/");
-    redirect("/");
+    try {
+      await prisma.user.create({
+        data: {
+          name: result.data.name,
+          email: result.data.email,
+          phone: result.data.phone
+        },
+      });
+      revalidatePath("/");
+      return { success: "Registration successful!" };
+    } catch (error) {
+      if ((error as { code?: string }).code === "P2002") {
+        return {
+          errors: {
+            email: ["This email is already registered"]
+          }
+        };
+      }
+      throw error;
+    }
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 
 type FormState = {
@@ -15,7 +15,7 @@ type FormState = {
 const initialState: FormState = {};
 
 function RegisterForm({ submit }: { submit: (prevState: FormState, formData: FormData) => Promise<FormState> }) {
-  const [state, formAction] = useFormState(submit, initialState);
+  const [state, formAction] = useActionState(submit, initialState);
   const [localErrors, setLocalErrors] = useState<{name?: string, email?: string, phone?: string}>({});
 
   const validate = (formData: FormData): boolean => {
@@ -30,8 +30,8 @@ function RegisterForm({ submit }: { submit: (prevState: FormState, formData: For
     if (!email || !email.includes("@")) {
       errors.email = "Valid email is required";
     }
-    if (!phone || phone.length < 10) {
-      errors.phone = "Phone must be at least 10 digits";
+    if (!phone || phone.length !== 10) {
+      errors.phone = "Phone must be exactly 10 digits";
     }
 
     setLocalErrors(errors);
@@ -44,6 +44,22 @@ function RegisterForm({ submit }: { submit: (prevState: FormState, formData: For
       e.preventDefault();
     }
   };
+
+  if (state?.success) {
+    return (
+      <div className="w-full">
+        <div className="bg-green-50 border border-green-200 rounded-xl p-8 text-center animate-bounce-in">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-green-600 animate-check" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold text-green-800 mb-2">Registration Successful!</h3>
+          <p className="text-green-600">{state.success}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">
@@ -81,6 +97,7 @@ function RegisterForm({ submit }: { submit: (prevState: FormState, formData: For
             name="phone"
             id="phone"
             type="tel"
+            maxLength={10}
             className={`w-full px-4 py-3 bg-gray-100 border rounded-xl focus:bg-white focus:border-gray-300 focus:ring-2 focus:ring-gray-200 transition-all outline-none text-blue-600 ${(state.errors?.phone || localErrors.phone) ? "border-red-500" : "border-transparent"}`}
             placeholder="Phone number"
           />
@@ -90,7 +107,6 @@ function RegisterForm({ submit }: { submit: (prevState: FormState, formData: For
         </div>
         <SubmitButton />
       </form>
-      {state?.success && <p className="text-green-600 mt-4">{state.success}</p>}
     </div>
   );
 }
